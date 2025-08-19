@@ -31,8 +31,13 @@ int main(int argc, char **argv) {
   }
   int Z;
   try {
-    Z = std::stoi(argv[1]);
-    if(!(Z>0&&Z<92)){
+    size_t pos;
+    Z = std::stoi(argv[1], &pos);
+    if (pos != std::string(argv[1]).length()) {
+      std::cerr << "Invalid input: integer for Z contains extra characters\n";
+      return 5;
+    }
+  if(!(Z>0&&Z<92)){
       std::cerr << "I don't have RTG energy for Z = " << Z << " , exiting. \n";
       return 2;
     }
@@ -50,24 +55,24 @@ int main(int argc, char **argv) {
   d = opendir(path);
   if (!d) {
     cout << "directory " << dir->d_name << " can not be opened" << endl;
-    return 5;
+    return 6;
   }
 
   std::ifstream file(Form("%s/%s",argv[2],argv[3]),ios::in);
   if(file.fail()){
     cout << "file " << argv[2] << "/" << argv[3] << " not found" << endl;
-    return 6;
+    return 7;
   }
   std::ofstream outfile(Form("%s/%s.out",argv[2],argv[3]),ios::out);
   if(!outfile.is_open()){
     cout << "unable to open output file " << argv[2] << "/" << argv[3] << ".out" << endl;
-    return 7;
+    return 8;
   }
 
   gStyle->SetPadTickX(1);  gStyle->SetPadTickY(1);
   const double RTG_K=RTG_energy(Z);
   int iline=0;
-  vector<double> temp, Eg, Ee, Epair, Spin, Delta, IC, Angle;
+  vector<double> temp, Eg, Ee, Epair, Spin, Delta, IC, Angle, Elevels;
   vector<int> L;
   TH1F *h_g_sums, *h_gammas;
   string line;
@@ -103,29 +108,31 @@ int main(int argc, char **argv) {
       for(int itemp=0; itemp<multiplicity; ++itemp){
         IC.push_back(temp.at(4+2*multiplicity+itemp));
         if(IC.at(itemp)==0){ //transition is gamma
-	        // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
-	        Eg.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
+          // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
+          Eg.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
         }
         else if(IC.at(itemp)==3) { //transition is pair
-	        Epair.push_back(temp.at(4+itemp-1)-temp.at(4+itemp)); //situation complicated, probably can be approximated by a pair of 511 keV gammas (from the positron anihilation)
+          Epair.push_back(temp.at(4+itemp-1)-temp.at(4+itemp)); //situation complicated, probably can be approximated by a pair of 511 keV gammas (from the positron anihilation)
           Eg.push_back(.511); Eg.push_back(.511);
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
         }
         else if(IC.at(itemp)==2){ //transition is higher-shell electron
-	        // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
-	        Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
+          // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
+          Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
+          Elevels.push_back(temp.at(4+itemp-1));
         }
         else if(IC.at(itemp)==1){ //transition is K-shell electron
-	        // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
-	        Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp)-RTG_K); //write Ee-RTG to Ee
+          // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
+          Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp)-RTG_K); //write Ee-RTG to Ee
           Eg.push_back(RTG_K); //write RTG to Eg
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
+          Elevels.push_back(temp.at(4+itemp-1));
         }
         else{
           cout << "WTF? what is this internal conversion label on line" << iline << "?" << endl;
@@ -189,10 +196,13 @@ int main(int argc, char **argv) {
           outfile << Eg.at(itemp) << " ";}
         for(int itemp=0; itemp<Angle.size(); ++itemp){
           outfile << Angle.at(itemp) << " ";}
+        outfile << Elevels.size() << " ";
+        for(int itemp=0; itemp<Elevels.size(); ++itemp){
+          outfile << Elevels.at(itemp) << " ";}
         outfile << endl;
       }
       // clean up the present cascade to get ready for the next one
-      Eg.clear(); Ee.clear(); Epair.clear(); Spin.clear(); Delta.clear(); IC.clear(); Angle.clear();
+      Eg.clear(); Ee.clear(); Epair.clear(); Spin.clear(); Delta.clear(); IC.clear(); Angle.clear(); Elevels.clear();
       if ((std::fmod(std::log10(static_cast<double>(iline/5 - 1)), 1.0) == 0.0) || (iline/5 % 20000 == 0)) {
         std::cout << "done with " << iline/5 << " cascades" << std::endl;
       }
