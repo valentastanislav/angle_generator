@@ -124,15 +124,15 @@ int main(int argc, char **argv) {
           Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
-          Elevels.push_back(temp.at(4+itemp-1));
+          Elevels.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
         }
         else if(IC.at(itemp)==1){ //transition is K-shell electron
           // cout << (temp.at(4+itemp-1)-temp.at(4+itemp)) << " ";
           Ee.push_back(temp.at(4+itemp-1)-temp.at(4+itemp)-RTG_K); //write Ee-RTG to Ee
-          Eg.push_back(RTG_K); //write RTG to Eg
+          // Eg.push_back(RTG_K); //NOTE in this version we do NOT write RTG to Eg, we let GEANT4 take care of it
           Spin.push_back(temp.at(4+multiplicity+itemp));
           Delta.push_back(temp.at(4+3*multiplicity+itemp));
-          Elevels.push_back(temp.at(4+itemp-1));
+          Elevels.push_back(temp.at(4+itemp-1)-temp.at(4+itemp));
         }
         else{
           cout << "WTF? what is this internal conversion label on line" << iline << "?" << endl;
@@ -182,7 +182,8 @@ int main(int argc, char **argv) {
             Angle.push_back(-1e3);
             // Angle.push_back(TMath::Pi());
           }
-          else{
+          else if (IC.at(itemp)==1||IC.at(itemp)==2)
+          {
             Angle.push_back(-1e3);
           }
         }
