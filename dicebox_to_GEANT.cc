@@ -182,7 +182,7 @@ int main(int argc, char **argv) {
             Angle.push_back(-1e3);
             // Angle.push_back(TMath::Pi());
           }
-          else if (IC.at(itemp)==1||IC.at(itemp)==2)
+          else if ((IC.at(itemp)==1||IC.at(itemp)==2)&&(IC.at(itemp+1)==0||IC.at(itemp+1)==3))
           {
             Angle.push_back(-1e3);
           }
